@@ -1,0 +1,17 @@
+services:
+  kids-study:
+    build:
+      context: .
+      dockerfile: Dockerfile.nas
+    container_name: kids-study-home
+    ports:
+      - "18080:8080"
+    volumes:
+      - ${APP_DATA_DIR:-./data}:/app/data
+      - ${APP_MOUNT_DIR:-./mount}:/app/mount:ro
+      - ./backend:/app/backend
+      - ./frontend/dist:/app/frontend/dist
+    environment:
+      - DATA_DIR=/app/data
+      - MOUNT_DIR=/app/mount
+    restart: unless-stopped
