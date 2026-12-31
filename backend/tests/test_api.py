@@ -70,9 +70,14 @@ def test_enriched_seed_data_and_math_modes(client):
     assert any(w["level_code"] == "G3" for w in words)
     assert any(s["level_code"] == "G3" for s in scenarios)
 
-    g3_math = client.get("/api/math/questions?level=G3&mode=mult_2digit&count=3", headers=headers).json()
+    g3_math = client.get("/api/math/questions?level_code=G3&mode=mult_2digit&count=3", headers=headers).json()
     assert len(g3_math["questions"]) == 3
-    g3_cn = client.get("/api/chinese/questions?level=G3&mode=idiom_fill&count=3", headers=headers).json()
+    for m_mode in ("clock_read", "rect_measure", "decimal_1d", "unit_time"):
+        r = client.get(f"/api/math/questions?level_code=G3&mode={m_mode}&count=2", headers=headers).json()
+        assert len(r["questions"]) == 2
+        if m_mode == "clock_read":
+            assert r["questions"][0]["clock"]["minute"] % 15 != 0
+    g3_cn = client.get("/api/chinese/questions?level_code=G3&mode=idiom_fill&count=3", headers=headers).json()
     assert len(g3_cn["questions"]) == 3
     assert all(len(s["turns"]) >= 4 for s in scenarios)
     assert scenarios[0]["title"].startswith("1.")

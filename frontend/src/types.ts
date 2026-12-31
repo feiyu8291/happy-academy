@@ -98,7 +98,13 @@ export interface MathQuestion {
   thinking_kind?: string;
   thinking_data?: Record<string, unknown>;
   clock?: { hour: number; minute: number };
-  shop?: { item_emoji: string; item_name: string; price: number; paid?: number };
+  shop?: {
+    item_emoji: string;
+    item_name: string;
+    price?: number;
+    paid?: number;
+    items?: { emoji: string; name: string; qty: number; price?: number }[];
+  };
   sequence?: (number | null)[];
   shape_board?: {
     target_label: string;

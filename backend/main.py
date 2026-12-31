@@ -33,6 +33,9 @@ if pinyin_static_dir.exists():
 poem_mount_dir = get_mount_dir() / "poem_audio"
 if poem_mount_dir.exists():
     app.mount("/media/poem_audio", StaticFiles(directory=str(poem_mount_dir)), name="poem_audio")
+rmb_mount_dir = get_mount_dir() / "rmb"
+if rmb_mount_dir.exists():
+    app.mount("/media/rmb", StaticFiles(directory=str(rmb_mount_dir)), name="rmb")
 app.mount("/media", StaticFiles(directory=str(get_media_dir())), name="media")
 
 app.include_router(auth.router)

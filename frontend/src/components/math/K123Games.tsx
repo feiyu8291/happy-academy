@@ -3,6 +3,7 @@ import { CheckCircle2, RotateCcw } from "lucide-react";
 import type { MathQuestion } from "../../types";
 import { playFeedbackTone, playSpeech } from "../../utils/audio";
 import { FlyToSlotOverlay, useFlyToSlot } from "./FlyToSlotOverlay";
+import { MoneyShopGame } from "./MoneyShopGame";
 
 interface Props {
   question: MathQuestion;
@@ -24,6 +25,7 @@ const K123_OWN_ANSWER_MODES = new Set([
   "compare_count",
   "one_to_one",
   "number_pattern",
+  "money_shop",
 ]);
 
 export function isK123Mode(mode?: string): boolean {
@@ -754,11 +756,32 @@ export function K123Games({ question, feedback, selectedOption, wrongAttempts, o
       <div className="mb-5 flex items-center justify-center bg-slate-50 rounded-3xl p-6 w-full max-w-md">
         <svg viewBox="0 0 160 160" className="w-48 h-48 sm:w-52 sm:h-52">
           <circle cx="80" cy="80" r="72" fill="#ffffff" stroke="#0ea5e9" strokeWidth="5" />
+          {Array.from({ length: 60 }).map((_, mIdx) => {
+            const isFive = mIdx % 5 === 0;
+            const rad = ((mIdx * 6 - 90) * Math.PI) / 180;
+            const x1 = 80 + Math.cos(rad) * 68;
+            const y1 = 80 + Math.sin(rad) * 68;
+            const innerR = isFive ? 61.5 : 64.5;
+            const x2 = 80 + Math.cos(rad) * innerR;
+            const y2 = 80 + Math.sin(rad) * innerR;
+            return (
+              <line
+                key={`tick-${mIdx}`}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke={isFive ? "#0284c7" : "#94a3b8"}
+                strokeWidth={isFive ? "2.2" : "1.1"}
+                strokeLinecap="round"
+              />
+            );
+          })}
           {Array.from({ length: 12 }).map((_, i) => {
             const num = i + 1;
             const rad = ((num * 30 - 90) * Math.PI) / 180;
-            const tx = 80 + Math.cos(rad) * 56;
-            const ty = 80 + Math.sin(rad) * 56;
+            const tx = 80 + Math.cos(rad) * 51;
+            const ty = 80 + Math.sin(rad) * 51;
             return (
               <text
                 key={num}
@@ -801,22 +824,7 @@ export function K123Games({ question, feedback, selectedOption, wrongAttempts, o
   }
 
   if (question.mode === "money_shop" && question.shop) {
-    const { item_emoji, item_name, price, paid } = question.shop;
-    return (
-      <div className="mb-5 flex items-center justify-center gap-5 bg-amber-50 border-2 border-amber-200 rounded-3xl px-7 py-5 w-full max-w-xl">
-        <div className="text-5xl sm:text-6xl">{item_emoji}</div>
-        <div className="text-left">
-          <div className="text-lg sm:text-xl font-extrabold text-slate-800">{item_name}</div>
-          {paid ? (
-            <div className="text-base font-bold text-amber-800 mt-1">
-              售价 ¥{price} · 实付 ¥{paid}
-            </div>
-          ) : (
-            <div className="text-sm font-bold text-amber-700 mt-1">算一算一共多少钱</div>
-          )}
-        </div>
-      </div>
-    );
+    return <MoneyShopGame question={question} feedback={feedback} onAnswer={onAnswer} />;
   }
 
   if (question.mode === "number_pattern" && question.sequence) {

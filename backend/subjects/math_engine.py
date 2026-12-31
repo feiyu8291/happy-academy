@@ -538,8 +538,24 @@ class MathSubjectEngine(SubjectEngine):
 
     def _gen_g3(self, mode: Optional[str] = None) -> Dict[str, Any]:
         chosen_mode = mode or random.choice(
-            ["add_1000", "sub_1000", "mult_2digit", "div_multi", "arith_bracket", "frac_compare"]
+            [
+                "add_1000",
+                "sub_1000",
+                "mult_2digit",
+                "div_multi",
+                "arith_bracket",
+                "frac_compare",
+                "rect_measure",
+                "decimal_1d",
+                "unit_time",
+            ]
         )
+        if chosen_mode == "rect_measure":
+            return self._gen_rect_measure("G3")
+        if chosen_mode == "decimal_1d":
+            return self._gen_decimal_1d("G3")
+        if chosen_mode == "unit_time":
+            return self._gen_unit_time("G3")
         if chosen_mode == "add_1000":
             a = random.randint(125, 680)
             b = random.randint(115, 999 - a)
@@ -651,21 +667,47 @@ class MathSubjectEngine(SubjectEngine):
             m = 0
         elif level_code == "G1":
             m = random.choice([0, 30])
+        elif level_code == "G2":
+            m = random.choice(list(range(0, 60, 5)))
         else:
-            m = random.choice([0, 15, 30, 45])
+            m = random.choice([x for x in range(1, 60) if x % 15 != 0])
         ans = f"{h}:{m:02d}"
         opts = {ans}
+        if level_code == "G3":
+            candidates = [
+                f"{(h % 12) + 1}:{m:02d}",
+                f"{12 if h == 1 else h - 1}:{m:02d}",
+                f"{h}:{(m + 1) % 60:02d}",
+                f"{h}:{(m - 1) % 60:02d}",
+                f"{h}:{(60 - m) % 60:02d}",
+            ]
+            random.shuffle(candidates)
+            for c in candidates:
+                if len(opts) >= 4:
+                    break
+                opts.add(c)
         while len(opts) < 4:
             oh = random.randint(1, 12)
-            om = m if level_code in ("K1", "K2", "K3") else random.choice([0, 15, 30, 45] if level_code == "G2" else [0, 30])
+            if level_code in ("K1", "K2", "K3"):
+                om = 0
+            elif level_code == "G1":
+                om = random.choice([0, 30])
+            elif level_code == "G2":
+                om = random.choice(list(range(0, 60, 5)))
+            else:
+                om = random.randint(1, 59)
             opts.add(f"{oh}:{om:02d}")
         opt_list = list(opts)
         random.shuffle(opt_list)
         return {
             "level_code": level_code,
             "mode": "clock_read",
-            "item_key": f"clock:{ans}",
-            "prompt": "看一看表盘上的时针和分针，现在是几点？",
+            "item_key": f"clock:{level_code}:{ans}",
+            "prompt": (
+                "看清时针和 1 分钟小格刻度，现在是几点几分？"
+                if level_code == "G3"
+                else "看一看表盘上的时针和分针，现在是几点？"
+            ),
             "clock": {"hour": h, "minute": m},
             "options": opt_list,
             "answer": ans,
@@ -691,8 +733,49 @@ class MathSubjectEngine(SubjectEngine):
                 "mode": "money_shop",
                 "item_key": f"money_sum:{price}+{b_price}",
                 "prompt": f"买一个 {price} 元的{name}和一个 {b_price} 元的{b_name}，一共需要几元？",
-                "shop": {"item_emoji": f"{emoji}+{b_emoji}", "item_name": f"{name} + {b_name}", "price": ans},
+                "shop": {
+                    "item_emoji": f"{emoji}+{b_emoji}",
+                    "item_name": f"{name} + {b_name}",
+                    "price": ans,
+                    "items": [
+                        {"emoji": emoji, "name": name, "qty": 1, "price": price},
+                        {"emoji": b_emoji, "name": b_name, "qty": 1, "price": b_price},
+                    ],
+                },
                 "options": _make_numeric_options(ans, 2, 20),
+                "answer": ans,
+            }
+        if level_code == "G3":
+            g3_items = [
+                ("📓", "精装笔记本", 12),
+                ("🎨", "水彩笔", 16),
+                ("🎒", "双肩书包", 28),
+                ("⚽", "足球", 24),
+                ("📚", "故事书", 14),
+                ("🧸", "毛绒玩具", 19),
+            ]
+            e1, n1, p1 = random.choice(g3_items)
+            e2, n2, p2 = random.choice([x for x in g3_items if x[1] != n1])
+            qty = random.choice([2, 3])
+            total_cost = qty * p1 + p2
+            paid = 100 if total_cost > 45 else 50
+            ans = paid - total_cost
+            return {
+                "level_code": "G3",
+                "mode": "money_shop",
+                "item_key": f"money_g3:{qty}x{p1}+{p2}:{paid}",
+                "prompt": f"买 {qty} 个 {p1} 元的{n1}和 1 个 {p2} 元的{n2}，付 {paid} 元应找回多少元？",
+                "formula_hint": f"先算总价：{qty} × {p1} + {p2} = {total_cost} 元，再用 {paid} - {total_cost}",
+                "shop": {
+                    "item_emoji": f"{e1}+{e2}",
+                    "item_name": f"{qty}个{n1}(¥{p1}/个) + 1个{n2}(¥{p2})",
+                    "paid": paid,
+                    "items": [
+                        {"emoji": e1, "name": n1, "qty": qty, "price": p1},
+                        {"emoji": e2, "name": n2, "qty": 1, "price": p2},
+                    ],
+                },
+                "options": _make_numeric_options(ans, 1, paid - 5),
                 "answer": ans,
             }
         emoji, name, price = random.choice(items[2:])
@@ -703,12 +786,50 @@ class MathSubjectEngine(SubjectEngine):
             "mode": "money_shop",
             "item_key": f"money_chg:{paid}-{price}",
             "prompt": f"买{name}花了 {price} 元，付给售货员 {paid} 元，应找回多少元？",
-            "shop": {"item_emoji": emoji, "item_name": name, "price": price, "paid": paid},
+            "shop": {
+                "item_emoji": emoji,
+                "item_name": name,
+                "price": price,
+                "paid": paid,
+                "items": [{"emoji": emoji, "name": name, "qty": 1, "price": price}],
+            },
             "options": _make_numeric_options(ans, 1, paid),
             "answer": ans,
         }
 
     def _gen_number_pattern(self, level_code: str) -> Dict[str, Any]:
+        if level_code == "G3":
+            kind = random.choice(["second_diff", "mul_add"])
+            if kind == "second_diff":
+                start = random.randint(1, 5)
+                d0 = random.randint(1, 3)
+                inc = random.choice([1, 2])
+                seq = [start]
+                for i in range(4):
+                    seq.append(seq[-1] + d0 + i * inc)
+                hint = f"相邻两数的差依次增加 {inc}（+{d0}, +{d0 + inc}, +{d0 + 2 * inc}...）"
+                key = f"seq_g3_d2:{start}:{d0}:{inc}"
+            else:
+                start = random.randint(1, 4)
+                add_c = random.choice([1, 2, 3])
+                seq = [start]
+                for _ in range(4):
+                    seq.append(seq[-1] * 2 + add_c)
+                hint = f"前一个数 × 2 + {add_c} 得到后一个数"
+                key = f"seq_g3_ma:{start}:{add_c}"
+            miss_idx = random.choice([3, 4])
+            ans = seq[miss_idx]
+            display_seq: List[Optional[int]] = [None if i == miss_idx else v for i, v in enumerate(seq)]
+            return {
+                "level_code": "G3",
+                "mode": "number_pattern",
+                "item_key": f"{key}:{miss_idx}",
+                "prompt": "观察进阶数列规律，问号处应该填几？",
+                "sequence": display_seq,
+                "formula_hint": hint,
+                "options": _make_numeric_options(ans, max(1, ans - 15), ans + 18),
+                "answer": ans,
+            }
         if level_code in ("K1", "K2", "K3"):
             step = random.choice([1, 2])
             start = random.randint(1, 5)
@@ -721,7 +842,7 @@ class MathSubjectEngine(SubjectEngine):
         seq = [start + step * i for i in range(5)]
         miss_idx = random.choice([2, 3, 4])
         ans = seq[miss_idx]
-        display_seq: List[Optional[int]] = [None if i == miss_idx else v for i, v in enumerate(seq)]
+        display_seq = [None if i == miss_idx else v for i, v in enumerate(seq)]
         return {
             "level_code": level_code,
             "mode": "number_pattern",
@@ -730,6 +851,117 @@ class MathSubjectEngine(SubjectEngine):
             "sequence": display_seq,
             "formula_hint": f"每次增加 {step}",
             "options": _make_numeric_options(ans, max(1, ans - 10), ans + 12),
+            "answer": ans,
+        }
+
+    def _gen_rect_measure(self, level_code: str) -> Dict[str, Any]:
+        is_square = random.random() < 0.35
+        ask_area = random.random() < 0.5
+        if is_square:
+            side = random.randint(4, 15)
+            ans = side * side if ask_area else side * 4
+            prompt = (
+                f"正方形边长是 {side} 厘米，它的面积是多少平方厘米？"
+                if ask_area
+                else f"正方形边长是 {side} 厘米，它的周长是多少厘米？"
+            )
+            hint = f"正方形面积 = 边长 × 边长 = {side} × {side}" if ask_area else f"正方形周长 = 边长 × 4 = {side} × 4"
+            key = f"rect_sq:{side}:{'a' if ask_area else 'p'}"
+        else:
+            w = random.randint(6, 18)
+            h = random.randint(3, w - 1)
+            ans = w * h if ask_area else (w + h) * 2
+            prompt = (
+                f"长方形长 {w} 厘米、宽 {h} 厘米，它的面积是多少平方厘米？"
+                if ask_area
+                else f"长方形长 {w} 厘米、宽 {h} 厘米，它的周长是多少厘米？"
+            )
+            hint = f"长方形面积 = 长 × 宽 = {w} × {h}" if ask_area else f"长方形周长 = (长 + 宽) × 2 = ({w} + {h}) × 2"
+            key = f"rect_rec:{w}x{h}:{'a' if ask_area else 'p'}"
+        return {
+            "level_code": level_code,
+            "mode": "rect_measure",
+            "item_key": key,
+            "prompt": prompt,
+            "formula_hint": hint,
+            "options": _make_numeric_options(ans, max(4, ans - 20), ans + 25),
+            "answer": ans,
+        }
+
+    def _gen_decimal_1d(self, level_code: str) -> Dict[str, Any]:
+        is_add = random.random() < 0.55
+        if is_add:
+            a10 = random.randint(12, 85)
+            b10 = random.randint(11, 95)
+            ans10 = a10 + b10
+            op = "+"
+            hint = f"小数点对齐：{a10 / 10:.1f} + {b10 / 10:.1f}，先算十分位再算整数部分"
+        else:
+            a10 = random.randint(35, 98)
+            b10 = random.randint(11, a10 - 5)
+            ans10 = a10 - b10
+            op = "-"
+            hint = f"小数点对齐：{a10 / 10:.1f} - {b10 / 10:.1f}，不够减向前一位借 1 当 10"
+        ans_str = f"{ans10 / 10:.1f}"
+        opts = {ans_str}
+        for delta in (-10, 10, -1, 1, -2, 2, -20, 20):
+            if len(opts) >= 4:
+                break
+            cand = ans10 + delta
+            if cand > 0:
+                opts.add(f"{cand / 10:.1f}")
+        opt_list = list(opts)
+        random.shuffle(opt_list)
+        return {
+            "level_code": level_code,
+            "mode": "decimal_1d",
+            "item_key": f"dec1d:{a10}{op}{b10}",
+            "prompt": f"{a10 / 10:.1f} {op} {b10 / 10:.1f} = ?",
+            "formula_hint": hint,
+            "options": opt_list,
+            "answer": ans_str,
+        }
+
+    def _gen_unit_time(self, level_code: str) -> Dict[str, Any]:
+        kind = random.choice(["elapsed", "km_m", "ton_kg", "min_sec"])
+        if kind == "elapsed":
+            sh = random.randint(7, 11)
+            sm = random.choice([10, 15, 20, 25, 30, 35, 40, 45, 50])
+            dur = random.choice([25, 35, 40, 45, 50, 55, 65, 75])
+            total_m = sh * 60 + sm + dur
+            eh, em = divmod(total_m, 60)
+            prompt = f"小明从 {sh}:{sm:02d} 开始阅读，到 {eh}:{em:02d} 结束，一共读了多少分钟？"
+            hint = f"1 小时 = 60 分钟，先算到整点 {sh + 1}:00 经过的分钟数，再加上后面的分钟数"
+            ans = dur
+            key = f"ut_el:{sh}:{sm}+{dur}"
+        elif kind == "km_m":
+            km = random.randint(2, 8)
+            m = random.choice([200, 350, 500, 650, 800])
+            ans = km * 1000 + m
+            prompt = f"{km} 千米 {m} 米 = ( ? ) 米"
+            hint = f"1 千米 = 1000 米，所以 {km} 千米 = {km * 1000} 米"
+            key = f"ut_km:{km}_{m}"
+        elif kind == "ton_kg":
+            ton = random.randint(2, 7)
+            kg = random.choice([150, 300, 450, 600, 750])
+            ans = ton * 1000 + kg
+            prompt = f"{ton} 吨 {kg} 千克 = ( ? ) 千克"
+            hint = f"1 吨 = 1000 千克，所以 {ton} 吨 = {ton * 1000} 千克"
+            key = f"ut_ton:{ton}_{kg}"
+        else:
+            mins = random.randint(2, 6)
+            secs = random.choice([10, 15, 20, 30, 45])
+            ans = mins * 60 + secs
+            prompt = f"{mins} 分 {secs} 秒 = ( ? ) 秒"
+            hint = f"1 分 = 60 秒，所以 {mins} 分 = {mins * 60} 秒"
+            key = f"ut_ms:{mins}_{secs}"
+        return {
+            "level_code": level_code,
+            "mode": "unit_time",
+            "item_key": key,
+            "prompt": prompt,
+            "formula_hint": hint,
+            "options": _make_numeric_options(ans, max(10, ans - 120), ans + 150),
             "answer": ans,
         }
 
@@ -941,7 +1173,18 @@ class MathSubjectEngine(SubjectEngine):
         normalized = "K1" if level_code == "K0" else level_code
         if mode == "thinking" or (mode and mode.startswith("thinking_")):
             return generate_thinking_questions(normalized, count, mode)
-        if mode in ("clock_read", "money_shop", "number_pattern", "shape_find", "drag_sort", "make_ten", "break_ten"):
+        if mode in (
+            "clock_read",
+            "money_shop",
+            "number_pattern",
+            "shape_find",
+            "drag_sort",
+            "make_ten",
+            "break_ten",
+            "rect_measure",
+            "decimal_1d",
+            "unit_time",
+        ):
             special_gen = {
                 "clock_read": self._gen_clock_read,
                 "money_shop": self._gen_money_shop,
@@ -950,6 +1193,9 @@ class MathSubjectEngine(SubjectEngine):
                 "drag_sort": self._gen_drag_sort,
                 "make_ten": self._gen_make_ten,
                 "break_ten": self._gen_break_ten,
+                "rect_measure": self._gen_rect_measure,
+                "decimal_1d": self._gen_decimal_1d,
+                "unit_time": self._gen_unit_time,
             }[mode]
             results: List[Dict[str, Any]] = []
             seen_keys = set()

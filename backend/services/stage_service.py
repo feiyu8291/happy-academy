@@ -136,6 +136,12 @@ MATH_UNITS: List[Dict[str, Any]] = [
         {"mode": "arith_bracket", "title": "带括号混合运算", "desc": "先算括号内再算乘除", "emoji": "🧠", "reps": 2},
         {"mode": "frac_compare", "title": "分数比大小", "desc": "同分母与同分子分数比较", "emoji": "🍕", "reps": 2},
     ]),
+    _expand_unit("G3", "小数·周长面积与精确时钟", [
+        {"mode": "decimal_1d", "title": "一位小数加减", "desc": "对齐小数点进退位", "emoji": "🔹", "reps": 2},
+        {"mode": "rect_measure", "title": "周长与面积", "desc": "长方形与正方形计算", "emoji": "📐", "reps": 2},
+        {"mode": "clock_read", "title": "非整点精确时钟", "desc": "1 分钟小格刻度认读", "emoji": "🕒", "reps": 2},
+        {"mode": "unit_time", "title": "时间与单位换算", "desc": "经过时间·千米/吨", "emoji": "⏱️", "reps": 2},
+    ]),
 ]
 
 CHINESE_UNITS: List[Dict[str, Any]] = [

@@ -52,7 +52,11 @@ const SCRATCHPAD_MODES = new Set([
   "mult_2digit",
   "div_multi",
   "arith_bracket",
+  "rect_measure",
+  "decimal_1d",
+  "unit_time",
   "money_shop",
+  "number_pattern",
   "thinking_ch04",
   "thinking_ch19",
 ]);
@@ -114,7 +118,9 @@ function getSubModes(activity: MathActivityType, level: string): SubModeItem[] {
       { code: "number_pattern", level: "G2", title: "高阶数列推理", desc: "等差数列填空", emoji: "💡" },
       { code: "add_1000", level: "G3", title: "千以内加法", desc: "三位数进位竖式", emoji: "🧮" },
       { code: "sub_1000", level: "G3", title: "千以内减法", desc: "三位数退位竖式", emoji: "📐" },
+      { code: "decimal_1d", level: "G3", title: "一位小数加减", desc: "对齐小数点计算", emoji: "🔹" },
       { code: "frac_compare", level: "G3", title: "分数比大小", desc: "同分母/同分子比较", emoji: "🍕" },
+      { code: "number_pattern", level: "G3", title: "二阶数列推理", desc: "递增差与乘加规律", emoji: "💡" },
     ];
     if (level === "ALL") return allArith;
     if (level === "K1" || level === "K2") return allArith.filter((x) => x.level === "K1" || x.level === "K3");
@@ -152,6 +158,7 @@ function getSubModes(activity: MathActivityType, level: string): SubModeItem[] {
       { code: "thinking_ch20", level: "G1", title: "柱体探秘", desc: "切面与展开图", emoji: "📦" },
       { code: "thinking_ch17", level: "G3", title: "图形运动进阶", desc: "平移·旋转·翻折综合", emoji: "🔄" },
       { code: "thinking_ch20", level: "G3", title: "柱体切面探秘", desc: "立体图形展开与截面", emoji: "📦" },
+      { code: "rect_measure", level: "G3", title: "周长与面积", desc: "长方形与正方形计算", emoji: "📐" },
     ];
     if (level === "ALL") return allGeo;
     if (level === "G2") return allGeo.filter((x) => x.level === "G1" || x.level === "K3");
@@ -181,7 +188,9 @@ function getSubModes(activity: MathActivityType, level: string): SubModeItem[] {
       { code: "thinking_ch14", level: "G3", title: "高阶方格数独", desc: "舒尔特与 4×4 数独挑战", emoji: "🔢" },
       { code: "thinking_ch07_adv", level: "G3", title: "复杂迷宫挑战", desc: "7×7 高难度迷宫", emoji: "🧭" },
       { code: "thinking_ch19", level: "G3", title: "高阶类比推理", desc: "图形与数列规律类比", emoji: "💡" },
-      { code: "money_shop", level: "G3", title: "购物预算与找零", desc: "多商品结算与找零", emoji: "💰" },
+      { code: "clock_read", level: "G3", title: "非整点精确时钟", desc: "1 分钟小格刻度认读", emoji: "🕒" },
+      { code: "unit_time", level: "G3", title: "时间与单位换算", desc: "经过时间与千米/吨", emoji: "⏱️" },
+      { code: "money_shop", level: "G3", title: "多件购物与找零", desc: "50/100 元结算找零", emoji: "💰" },
     ];
     if (level === "ALL") return allLogicLife;
     return allLogicLife.filter((x) => x.level === level);
@@ -484,6 +493,7 @@ export function MathPlayground({ user, onStarsUpdated, onUserUpdated, breadcrumb
     const hideKeypadToggle =
       current.mode === "arith_compare" ||
       current.mode === "frac_compare" ||
+      current.mode === "decimal_1d" ||
       current.mode === "div_remainder";
     const hideSpeakBtn = isArith && !current.split_hint && current.mode !== "div_share";
     const allowScratchpad =

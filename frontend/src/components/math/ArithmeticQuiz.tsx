@@ -21,7 +21,7 @@ const ARITH_MODES = new Set([
   "arith_fill", "arith_chain", "arith_compare", "add_100", "sub_100", "arith_mix_100",
   "mult_random", "mult_formula", "mult_mix",
   "div_share", "div_table", "div_fill", "div_remainder",
-  "add_1000", "sub_1000", "mult_2digit", "div_multi", "arith_bracket", "frac_compare",
+  "add_1000", "sub_1000", "mult_2digit", "div_multi", "arith_bracket", "frac_compare", "decimal_1d",
 ]);
 
 const KID_AVATARS = ["👦", "👧", "🧒", "👶", "🧑"];
@@ -75,6 +75,7 @@ export function ArithmeticQuiz({ question, useKeypad, feedback, selectedOption, 
     useKeypad &&
     question.mode !== "arith_compare" &&
     question.mode !== "frac_compare" &&
+    question.mode !== "decimal_1d" &&
     question.mode !== "div_remainder";
 
   const isKeypadLocked = wrongAttempts ? feedback === "correct" : feedback !== null;
